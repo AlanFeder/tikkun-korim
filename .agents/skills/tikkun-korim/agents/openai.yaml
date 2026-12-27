@@ -1,0 +1,14 @@
+interface:
+  display_name: Tikkun Korim
+  short_description: Make printable Torah practice sheets with matched lines
+  default_prompt: Use $tikkun-korim to make a printable sheet for the first three
+    pesukim of Vayeshev.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
