@@ -15,7 +15,11 @@ Resolve the passage using Jewish verse numbering. Ask only if the range or readi
 
 ## Render and verify
 
-Run python3 scripts/render.py input.json output.pdf with the script path resolved relative to this skill. Use Python with reportlab, fontTools and Linux libharfbuzz.so.0. See assets/OFL.txt and assets/SemiStam-license.txt for the bundled fonts. Build UTF-8 JSON like this fragment.
+Resolve `scripts/render.py`, `requirements.txt` and `assets/` from the directory containing this file. Write the input and output to the working project. Use absolute paths when running from a different folder.
+
+Use the project's virtual environment if available (`.venv/bin/python` on macOS or Linux, `.venv\Scripts\python.exe` on Windows). Run `python "<skill-dir>/scripts/render.py" input.json output.pdf`. If dependencies are missing, install them in a project virtual environment with `python -m pip install -r "<skill-dir>/requirements.txt"` or run `uv run --no-project --with-requirements "<skill-dir>/requirements.txt" python "<skill-dir>/scripts/render.py" input.json output.pdf`. Use the bundled fonts and the uharfbuzz Python binding. See the license notices in `assets/`.
+
+Build UTF-8 JSON like this fragment.
 
 ```json
 {"title":"Bereishit 37:1","heading":"פרשת וישב","credit":"Miqra according to the Masorah via Sefaria · CC BY-SA","pages":[{"layout":"Tikkun.io · Column 42 / Line 29","rows":[{"text":"וַיֵּ֣שֶׁב יַעֲקֹ֔ב בְּאֶ֖רֶץ מְגוּרֵ֣י אָבִ֑יו בְּאֶ֖רֶץ כְּנָֽעַן׃","shva":"aaaa","width":0.86}]}]}

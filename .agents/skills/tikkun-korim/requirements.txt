@@ -1,0 +1,3 @@
+fonttools>=4
+reportlab>=4
+uharfbuzz>=0.40

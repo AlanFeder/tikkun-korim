@@ -1,20 +1,18 @@
-import sys,json,re
+import json
+import re
+import sys
+
+import uharfbuzz as hb
 from pathlib import Path
 from fontTools.ttLib import TTFont
 data=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
 pdf=sys.argv[2]
 plain=lambda s:' '.join(re.sub('[^א-ת ]','',s.replace('־',' ')).split())
 font=str(Path(__file__).resolve().parents[1]/'assets/ShlomoStam.ttf')
-from ctypes import *
 from reportlab.pdfgen.canvas import Canvas
 from fontTools.pens.basePen import BasePen
 c=Canvas(pdf,pagesize=(792,612))
 c.setTitle(data['title'])
-h=CDLL('libharfbuzz.so.0')
-P=c_void_p;I=c_int;S=c_char_p
-class Record(Structure):_fields_=[(k,I) for k in 'abcde']
-def call(name,restype,*args):
- f=getattr(h,'hb_'+name);f.argtypes=args;f.restype=restype;return f
 class Pen(BasePen):
  def _moveTo(self,p):self.path.moveTo(*p)
  def _lineTo(self,p):self.path.lineTo(*p)
@@ -33,23 +31,25 @@ def emphasis(name):
 class Font:
  def __init__(self,file):
   self.t=TTFont(file);self.g=self.t.getGlyphSet()
-  blob=call('blob_create_from_file',P,S)(file.encode())
-  self.f=call('font_create',P,P)(call('face_create',P,P,I)(blob,0))
-  call('ot_font_set_funcs',None,P)(self.f)
-  self.u=self.t['head'].unitsPerEm
- def shape(self,s):
-  buf=call('buffer_create',P)()
-  call('buffer_add_utf8',None,P,S,I,I,I)(buf,s.encode(),-1,0,-1)
-  call('buffer_guess_segment_properties',None,P)(buf)
-  call('shape',None,P,P,P,I)(self.f,buf,None,0)
-  size=I()
-  info,pos=[call('buffer_get_glyph_'+k,POINTER(Record),P,POINTER(I))(buf,byref(size)) for k in ('infos','positions')]
-  out=[];x=0
-  for i in range(size.value):
-   assert info[i].a,s
-   out.append((self.t.getGlyphName(info[i].a),x+pos[i].c,pos[i].d));x+=pos[i].a
-  call('buffer_destroy',None,P)(buf)
-  return out,x
+  self.f = hb.Font(hb.Face(Path(file).read_bytes()))
+  self.u = self.t['head'].unitsPerEm
+  self.f.scale = (self.u, self.u)
+
+ def shape(self, text):
+  buffer = hb.Buffer()
+  buffer.add_str(text)
+  buffer.guess_segment_properties()
+  hb.shape(self.f, buffer)
+  glyphs = []
+  advance = 0
+  for info, position in zip(buffer.glyph_infos, buffer.glyph_positions):
+   if info.codepoint == 0:
+    raise ValueError(f"Missing glyph in {text!r}")
+   name = self.t.getGlyphName(info.codepoint)
+   glyphs.append((name, advance + position.x_offset, position.y_offset))
+   advance += position.x_advance
+  return glyphs, advance
+
  def line(self,s,x,y,pt,width=None,marks=""):
   assert len(marks)==s.count("ְ") and set(marks)<=set("an")
   words=[self.shape(w) for w in s.split()[::-1]];sc=pt/self.u
