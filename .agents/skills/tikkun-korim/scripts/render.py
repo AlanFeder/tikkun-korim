@@ -1,17 +1,26 @@
+import argparse
 import json
 import re
-import sys
 
 import uharfbuzz as hb
 from pathlib import Path
 from fontTools.ttLib import TTFont
-data=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-pdf=sys.argv[2]
+parser=argparse.ArgumentParser(description='Render a Tikkun Korim PDF from prepared JSON.')
+parser.add_argument('input',help='Path to input UTF-8 JSON file')
+parser.add_argument('output',help='Path to output PDF file')
+parser.add_argument('--orientation',choices=('portrait','landscape'),default=None,help='Page orientation (overrides JSON orientation; defaults to portrait)')
+args=parser.parse_args()
+data=json.loads(Path(args.input).read_text(encoding='utf-8'))
+orientation=args.orientation or data.get('orientation','portrait')
+if orientation not in ('portrait','landscape'):
+ raise ValueError(f"Unsupported orientation {orientation!r}; expected 'portrait' or 'landscape'")
+pdf=args.output
 plain=lambda s:' '.join(re.sub('[^א-ת ]','',s.replace('־',' ')).split())
 font=str(Path(__file__).resolve().parents[1]/'assets/ShlomoStam.ttf')
 from reportlab.pdfgen.canvas import Canvas
 from fontTools.pens.basePen import BasePen
-c=Canvas(pdf,pagesize=(792,612))
+pagesize=(612,792) if orientation=='portrait' else (792,612)
+c=Canvas(pdf,pagesize=pagesize)
 c.setTitle(data['title'])
 class Pen(BasePen):
  def _moveTo(self,p):self.path.moveTo(*p)
@@ -90,21 +99,38 @@ class Font:
    x+=w*sx+gap
 l=Font(font)
 pointed=Font(str(Path(font).with_name('ShlomoSemiStam.ttf')))
+if orientation=='portrait':
+ margin,right_x,mid_x,col_w,left_col_x=24,588,306,270,294
+ max_rows,max_step,span_h,step_cut,size_lg,size_sm,top_lg,top_sm,foot_min,foot_pad=28,28,639,25,13.4,12.6,695,700,32,24
+ title_y,title_pt,title_max_w,heading_pt=758,13.5,360,17.5
+ hdr_rule_y,div_top_y,div_bot_pad,foot_text_dy,foot_pt=724,715,8,13,7.5
+ key_items=[(134,'Shva na','sheva',True),(214,'Shva nach','sheva',False),(304,'Kamatz katan','qamatsqatan',True),(410,'Kamatz gadol','qamats',False)]
+ key_font_pt,key_label_y,key_sym_y,key_sym_dx,key_scale=9.5,736,743.5,9,.0085
+else:
+ margin,right_x,mid_x,col_w,left_col_x=27,765,396,353,380
+ max_rows,max_step,span_h,step_cut,size_lg,size_sm,top_lg,top_sm,foot_min,foot_pad=18,36,493,34,17.5,16.4,533,540,30,33
+ title_y,title_pt,title_max_w,heading_pt=584,14,235,19
+ hdr_rule_y,div_top_y,div_bot_pad,foot_text_dy,foot_pt=570,560,10,14,8
+ key_items=[(276,'Shva na','sheva',True),(349,'Shva nach','sheva',False),(440,'Kamatz katan','qamatsqatan',True),(550,'Kamatz gadol','qamats',False)]
+ key_font_pt,key_label_y,key_sym_y,key_sym_dx,key_scale=10,586,594,10,.009
 for page in data['pages']:
  rows=page['rows']
- assert 1<=len(rows)<=18
- step=min(36,493/max(1,len(rows)-1))
- size=17.5 if step>=34 else 16.4
- top=533 if step>=34 else 540
- foot=max(30,top-(len(rows)-1)*step-33)
+ assert 1<=len(rows)<=max_rows
+ step=min(max_step,span_h/max(1,len(rows)-1))
+ size=size_lg if step>=step_cut else size_sm
+ top=top_lg if step>=step_cut else top_sm
+ foot=max(foot_min,top-(len(rows)-1)*step-foot_pad)
  c.setFillGray(0)
  title='Tikkun Korim  ·  '+data['title']
- c.setFont('Helvetica-Bold',min(14,235*14/c.stringWidth(title,'Helvetica-Bold',14)))
- c.drawString(27,584,title)
- pointed.line(data['heading'],765,584,19)
- c.setStrokeGray(.2);c.setLineWidth(1);c.line(27,570,765,570)
- c.setLineWidth(.55);c.setStrokeGray(.56);c.line(396,560,396,foot+10);c.line(27,foot,765,foot)
- c.setFont('Helvetica',8);c.drawString(27,foot-14,data['credit']);c.drawRightString(765,foot-14,page['layout'])
+ c.setFont('Helvetica-Bold',min(title_pt,title_max_w*title_pt/c.stringWidth(title,'Helvetica-Bold',title_pt)))
+ c.drawString(margin,title_y,title)
+ pointed.line(data['heading'],right_x,title_y,heading_pt)
+ c.setStrokeGray(.2);c.setLineWidth(1);c.line(margin,hdr_rule_y,right_x,hdr_rule_y)
+ c.setLineWidth(.55);c.setStrokeGray(.56);c.line(mid_x,div_top_y,mid_x,foot+div_bot_pad);c.line(margin,foot,right_x,foot)
+ foot_w=c.stringWidth(data['credit'],'Helvetica',foot_pt)+c.stringWidth(page['layout'],'Helvetica',foot_pt)
+ foot_avail=right_x-margin-16
+ actual_foot_pt=foot_pt if foot_w<=foot_avail else foot_pt*foot_avail/foot_w
+ c.setFont('Helvetica',actual_foot_pt);c.drawString(margin,foot-foot_text_dy,data['credit']);c.drawRightString(right_x,foot-foot_text_dy,page['layout'])
  for i,row in enumerate(rows):
   for part in (row if isinstance(row,list) else [row]):
    b=part['text']
@@ -114,12 +140,12 @@ for page in data['pages']:
    width=part.get('width',1-start)
    assert 0<=start<start+width<=1.00001
    y=top-i*step
-   l.line(a,380-353*start,y,size,width*353)
-   pointed.line(b,765-353*start,y,size,width*353,part.get('shva',''))
- for x,label,name,bold in [(276,'Shva na','sheva',True),(349,'Shva nach','sheva',False),(440,'Kamatz katan','qamatsqatan',True),(550,'Kamatz gadol','qamats',False)]:
-  c.setFillGray(0);c.setFont('Helvetica-Bold' if bold else 'Helvetica',10)
-  c.drawString(x+10,586,label)
-  c.saveState();c.translate(x,594);c.scale(.009,.009)
+   l.line(a,left_col_x-col_w*start,y,size,width*col_w)
+   pointed.line(b,right_x-col_w*start,y,size,width*col_w,part.get('shva',''))
+ for x,label,name,bold in key_items:
+  c.setFillGray(0);c.setFont('Helvetica-Bold' if bold else 'Helvetica',key_font_pt)
+  c.drawString(x+key_sym_dx,key_label_y,label)
+  c.saveState();c.translate(x,key_sym_y);c.scale(key_scale,key_scale)
   c.translate(-123.5 if name=='sheva' else -224.5,0)
   if bold:emphasis(name)
   pen=Pen(l.g);pen.path=c.beginPath();l.g[name].draw(pen);c.drawPath(pen.path,fill=1,stroke=0,fillMode=1);c.restoreState()

@@ -1,6 +1,6 @@
 # Tikkun Korim · תיקון קוראים
 
-Create printable Torah reading practice sheets with **Codex, Claude Code or Google Antigravity**. Practice from the unpointed scroll on the left and check the same line on the right with nekudot and trop. Enlarged shva na and kamatz katan stand out in black and white. Each PDF uses landscape US Letter.
+Create printable Torah reading practice sheets with **Codex, Claude Code or Google Antigravity**. Practice from the unpointed scroll on the left and check the same line on the right with nekudot and trop. Enlarged shva na and kamatz katan stand out in black and white. Each PDF defaults to portrait US Letter and also supports landscape US Letter.
 
 ## Install with npx
 
@@ -71,7 +71,7 @@ py -3 -m venv .venv
 .venv\Scripts\python.exe .agents\skills\tikkun-korim\scripts\render.py examples\vayeshev.json vayeshev-demo.pdf
 ```
 
-Open `vayeshev-demo.pdf`. You should see one page with three aligned rows and a four-symbol key. For custom input, see the [sample JSON](examples/vayeshev.json) and [format and verification instructions](.agents/skills/tikkun-korim/SKILL.md#render-and-verify).
+Open `vayeshev-demo.pdf`. You should see one portrait page with three aligned rows and a four-symbol key. Portrait US Letter is the default (up to 28 rows per page); to render landscape US Letter (up to 18 rows per page), pass `--orientation landscape` or set `"orientation": "landscape"` in the JSON. For custom input, see the [sample JSON](examples/vayeshev.json) and [format and verification instructions](.agents/skills/tikkun-korim/SKILL.md#render-and-verify).
 
 ## Troubleshooting
 
