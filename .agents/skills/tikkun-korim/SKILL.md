@@ -17,7 +17,7 @@ Resolve the passage using Jewish verse numbering. Ask only if the range or readi
 
 Resolve `scripts/render.py`, `requirements.txt` and `assets/` from the directory containing this file. Write the input and output to the working project. Use absolute paths when running from a different folder.
 
-Use the project's virtual environment if available (`.venv/bin/python` on macOS or Linux, `.venv\Scripts\python.exe` on Windows). Run `python "<skill-dir>/scripts/render.py" input.json output.pdf`. If dependencies are missing, install them in a project virtual environment with `python -m pip install -r "<skill-dir>/requirements.txt"` or run `uv run --no-project --with-requirements "<skill-dir>/requirements.txt" python "<skill-dir>/scripts/render.py" input.json output.pdf`. Use the bundled fonts and the uharfbuzz Python binding. See the license notices in `assets/`.
+Use the project's virtual environment if available (`.venv/bin/python` on macOS or Linux, `.venv\Scripts\python.exe` on Windows). Run `python "<skill-dir>/scripts/render.py" input.json output.pdf` (append `--orientation landscape` for landscape Letter). If dependencies are missing, install them in a project virtual environment with `python -m pip install -r "<skill-dir>/requirements.txt"` or run `uv run --no-project --with-requirements "<skill-dir>/requirements.txt" python "<skill-dir>/scripts/render.py" input.json output.pdf`. Use the bundled fonts and the uharfbuzz Python binding. See the license notices in `assets/`.
 
 Build UTF-8 JSON like this fragment.
 
@@ -25,7 +25,7 @@ Build UTF-8 JSON like this fragment.
 {"title":"Bereishit 37:1","heading":"פרשת וישב","credit":"Miqra according to the Masorah via Sefaria · CC BY-SA","pages":[{"layout":"Tikkun.io · Column 42 / Line 29","rows":[{"text":"וַיֵּ֣שֶׁב יַעֲקֹ֔ב בְּאֶ֖רֶץ מְגוּרֵ֣י אָבִ֑יו בְּאֶ֖רֶץ כְּנָֽעַן׃","shva":"aaaa","width":0.86}]}]}
 ```
 
-- Supply 1–18 rows per landscape Letter page. Use a short Latin title and unpointed Hebrew heading. Include actual attribution and layout source.
+- Default to portrait US Letter (1–28 rows per page; 21 rows fits half a standard 42-line scroll column). For landscape US Letter (1–18 rows per page), set `"orientation": "landscape"` in the JSON or pass `--orientation landscape`. Use a short Latin title and unpointed Hebrew heading. Include actual attribution and layout source.
 - Encode one a for na or n for nach per U+05B0, including n for the divine name. The renderer checks counts and draws the supplied classifications. Verify decisions independently.
 - Set start from the right edge and width as fractions of the column. Use a list of fragments in one row for internal gaps, [] for a blank line. Override scroll only for verified consonantal differences. Adapt a temporary script copy for unusual glyphs or layouts as needed.
 - Use crowned Shlomo Stam for unpointed Torah on the left. Use crownless Shlomo SemiStam for the Hebrew heading and the right column with full nekudot and trop. Enlarge only shva na and kamatz katan. Keep the four-symbol key, black ink and no underlines.
